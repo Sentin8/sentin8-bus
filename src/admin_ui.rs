@@ -9,9 +9,9 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use sentin8::rfw::page::*;
-use sentin8::rfw::response::AdminUiResponse;
-use sentin8::rfw::widget::*;
+use sentin8::sdui::page::*;
+use sentin8::sdui::response::AdminUiResponse;
+use sentin8::sdui::widget::*;
 use serde::Deserialize;
 use sqlx::Row;
 
@@ -27,11 +27,11 @@ pub struct TargetEnvQuery {
     get,
     path = "/v1/admin/ui/{page}",
     params(
-        ("page" = String, Path, description = "RFW page name"),
+        ("page" = String, Path, description = "SDUI page name"),
         ("target_env_id" = String, Query, description = "Target env (RLS context)")
     ),
     responses(
-        (status = 200, description = "RFW page definition (rendered by Sentin8:Dash)", body = sentin8::rfw::AdminUiResponse),
+        (status = 200, description = "SDUI page definition (rendered by Sentin8:Dash)", body = sentin8::sdui::AdminUiResponse),
         (status = 403, description = "Caller lacks a bus read/admin scope"),
         (status = 404, description = "Unknown page"),
     ),
@@ -103,8 +103,8 @@ pub async fn get_admin_ui(
             ))
             .build(),
 
-        p if sentin8::rfw::policy_page("sentin8:bus", p).is_some() => {
-            sentin8::rfw::policy_page("sentin8:bus", p)
+        p if sentin8::sdui::policy_page("sentin8:bus", p).is_some() => {
+            sentin8::sdui::policy_page("sentin8:bus", p)
                 .expect("policy_page checked in guard")
                 .build()
         }
@@ -127,7 +127,7 @@ pub async fn get_admin_ui(
         ("target_env_id" = String, Query, description = "Target env (RLS context)")
     ),
     responses(
-        (status = 200, description = "The resource's rows for the RFW table", body = sentin8::rfw::policy_pages::AdminDataRows),
+        (status = 200, description = "The resource's rows for the SDUI table", body = sentin8::sdui::policy_pages::AdminDataRows),
         (status = 403, description = "Caller lacks a bus read/admin scope"),
         (status = 404, description = "Unknown resource"),
     ),
@@ -270,8 +270,8 @@ fn cols(key: &str, label: &str) -> WidgetDataTableColumn {
         format: None,
     }
 }
-fn table(columns: Vec<WidgetDataTableColumn>, endpoint: &str) -> RemoteWidget {
-    RemoteWidget::DataTable(WidgetDataTable {
+fn table(columns: Vec<WidgetDataTableColumn>, endpoint: &str) -> SduiWidget {
+    SduiWidget::DataTable(WidgetDataTable {
         columns,
         data_endpoint: endpoint.into(),
         sortable: true,
@@ -286,8 +286,8 @@ fn table_with_actions(
     columns: Vec<WidgetDataTableColumn>,
     endpoint: &str,
     row_actions: Vec<WidgetButton>,
-) -> RemoteWidget {
-    RemoteWidget::DataTable(WidgetDataTable {
+) -> SduiWidget {
+    SduiWidget::DataTable(WidgetDataTable {
         columns,
         data_endpoint: endpoint.into(),
         sortable: true,
@@ -307,11 +307,11 @@ fn row_action_post(label: &str, endpoint: &str) -> WidgetButton {
         icon: None,
     }
 }
-fn card(title: &str, body: &str) -> RemoteWidget {
-    RemoteWidget::Card(WidgetCard {
+fn card(title: &str, body: &str) -> SduiWidget {
+    SduiWidget::Card(WidgetCard {
         title: Some(title.into()),
         subtitle: None,
-        children: vec![RemoteWidget::Text(WidgetText {
+        children: vec![SduiWidget::Text(WidgetText {
             text: body.into(),
             text_type: WidgetTextType::Body,
             align: TextAlign::Left,

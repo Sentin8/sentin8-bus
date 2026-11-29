@@ -8,7 +8,7 @@
 
 #![deny(missing_docs)]
 
-/// Admin UI (RFW) handlers.
+/// Admin UI (SDUI) handlers.
 pub mod admin_ui;
 /// Produce/consume authentication helpers.
 pub mod auth;
