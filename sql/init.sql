@@ -238,3 +238,32 @@ CREATE POLICY audit_journal_dml ON bus.audit_journal
 -- aborts the whole init migration on a fresh bootstrap) ────────────────
 GRANT SELECT, INSERT, UPDATE, DELETE ON bus.outbox TO sentin8_bus_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON bus.audit_journal TO sentin8_bus_service;
+
+-- ── Relay env discovery ──────────────────────────────────────────────────
+-- The inbox relay is a CROSS-TENANT drain: it pushes unrelayed rows for
+-- every env onto that env's stream (`bus:{env_id}:{family}`). `bus.inbox`
+-- is FORCE-RLS, so the discovery query cannot read it under any single
+-- tenant context - not even the SYSTEM env - which meant the relay saw zero
+-- envs and never relayed anything: events were persisted, consumers stayed
+-- silent, and no projection downstream (journal, reporting, risk) could ever
+-- see an event.
+--
+-- SECURITY DEFINER exposes ONLY the env ids that have work pending - no
+-- payloads, no publisher identities - which is precisely the routing datum
+-- the relay needs and nothing else.
+CREATE OR REPLACE FUNCTION bus.relay_unrelayed_envs()
+RETURNS TABLE(env_id UUID)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = bus, public
+AS $$
+    SELECT DISTINCT i.env_id FROM bus.inbox i
+     WHERE i.relayed = false AND i.stream_message_id IS NULL;
+$$;
+REVOKE ALL ON FUNCTION bus.relay_unrelayed_envs() FROM PUBLIC;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sentin8_bus_service') THEN
+        GRANT EXECUTE ON FUNCTION bus.relay_unrelayed_envs() TO sentin8_bus_service;
+    END IF;
+END $$;

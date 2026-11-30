@@ -147,11 +147,20 @@ pub async fn sse_handler(
 
     {
         let conn = valkey.clone();
+        // Start a NEW consumer group at the STREAM START (id `0`), not at `$`.
+        //
+        // `$` means "only messages published after this point", so a consumer
+        // that attaches even a second after an event was XADDed never sees it -
+        // which silently lost the first event of every fresh env.
+        //
+        // Only the CREATE position is pinned here. An EXISTING group is left
+        // where it is: rewinding it on every reconnect would replay the whole
+        // stream each time and starve the consumer behind ancient messages.
         let _: Result<(), _> = glide::cmd("XGROUP")
             .arg("CREATE")
             .arg(&stream)
             .arg(&group)
-            .arg("$")
+            .arg("0")
             .arg("MKSTREAM")
             .query_async(&conn)
             .await;

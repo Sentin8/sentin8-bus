@@ -464,13 +464,41 @@ async fn produce_single(
     // event a second time. A stamp failure is non-fatal (the row stays
     // unrelayed-without-id and the relay publishes it - at-least-once is
     // preserved either way).
-    if let Err(e) = sqlx::query("UPDATE inbox SET stream_message_id = $1 WHERE id = $2")
-        .bind(&message_id)
-        .bind(inbox_id)
-        .execute(&state.pool)
-        .await
+    //
+    // The stamp MUST run with the row's tenant context on the same connection:
+    // `inbox` is FORCE-RLS, so a plain pooled UPDATE matches ZERO rows and
+    // fails silently. The id then stays NULL, every row looks "unrelayed", and
+    // the relay re-XADDs the whole backlog.
+    match async {
+        let mut tx = state.pool.begin().await?;
+        let _ = sqlx::query("SELECT sentin8_set_tenant_context($1)")
+            .bind(env_id)
+            .execute(&mut *tx)
+            .await;
+        let res = sqlx::query("UPDATE inbox SET stream_message_id = $1 WHERE id = $2")
+            .bind(&message_id)
+            .bind(inbox_id)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok::<u64, sqlx::Error>(res.rows_affected())
+    }
+    .await
     {
-        tracing::warn!(error = %e, inbox_id = %inbox_id, "produce: message_id stamp failed - relay will publish");
+        Ok(0) => {
+            // A zero-row update is the silent-failure mode this guard exists
+            // for: the event was XADDed but the row still looks unrelayed, so
+            // the relay publishes it a second time.
+            tracing::warn!(
+                inbox_id = %inbox_id,
+                env_id = %env_id,
+                "produce: message_id stamp matched no row (RLS context?) - relay will publish a duplicate"
+            );
+        }
+        Ok(_) => {}
+        Err(e) => {
+            tracing::warn!(error = %e, inbox_id = %inbox_id, "produce: message_id stamp failed - relay will publish");
+        }
     }
 
     audit_event(

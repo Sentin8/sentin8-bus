@@ -185,11 +185,24 @@ async fn drain(
         tracing::warn!(error = %e, "inbox relay: stamped-row mark failed");
     }
 
-    let envs: Vec<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT DISTINCT env_id FROM public.sentin8_outbox_unrelayed_envs('bus')",
-    )
-    .fetch_all(pool)
-    .await?;
+    // The relay drains bus.INBOX (the produce handler persists there), so the
+    // env discovery must read INBOX. `sentin8_outbox_unrelayed_envs('bus')`
+    // answers `SELECT ... FROM bus.OUTBOX WHERE relayed = false` - a table bus
+    // never writes - so it returned ZERO envs and every inbox row sat
+    // unrelayed forever: produced events were persisted but never XADDed to
+    // the tenant stream, so no consumer could ever see them. That is how a
+    // committed ledger posting could be accepted and still never project to
+    // the accounting journal (and why every SSE consumer stayed silent).
+    //
+    // `inbox` is FORCE-RLS, and this is a CROSS-TENANT drain: any single
+    // tenant context (including the SYSTEM env) filters the read down to that
+    // tenant, so a discovery query issued with a context sees at most one env
+    // and with the SYSTEM context sees none. The env list therefore comes from
+    // a SECURITY DEFINER helper (`bus.relay_unrelayed_envs`) - the same tool
+    // the platform uses for its own cross-tenant drains.
+    let envs: Vec<uuid::Uuid> = sqlx::query_scalar("SELECT env_id FROM bus.relay_unrelayed_envs()")
+        .fetch_all(pool)
+        .await?;
     let mut rows: Vec<sqlx::postgres::PgRow> = Vec::new();
     for env_id in envs {
         let mut tx = pool.begin().await?;
