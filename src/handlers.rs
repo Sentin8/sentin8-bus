@@ -100,7 +100,7 @@ pub fn stream_key(env_id: &str, family: &str) -> String {
 /// The owning vertical of an event type (design/
 /// sentin8-vertical-data-plane-contract.md §VDC.4): the FIRST colon segment
 /// of the event name (`sentin8:sys:service:updated` → `sentin8`,
-/// `bank8:ledger:posting:committed` → `bank8`). Every event name follows the
+/// `example:ledger:posting:committed` → `example`). Every event name follows the
 /// `vertical:service:resource:operation` convention (AGENTS.md event-naming
 /// rule), so the prefix IS the ownership claim - only the named vertical's
 /// workloads may mint the event.
