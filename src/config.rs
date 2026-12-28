@@ -23,7 +23,7 @@ pub struct BusConfig {
 
     /// The auth client.
     pub auth_client: AuthClient,
-    /// Per-family produce rate limit (bus README §7, BUS-4): messages per
+    /// Per-family produce rate limit (bus README §7): messages per
     /// minute per `(env_id, stream_family)` bucket. `0` disables limiting.
     pub produce_rate_limit_per_minute: u32,
 }

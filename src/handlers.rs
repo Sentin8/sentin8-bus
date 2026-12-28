@@ -167,7 +167,7 @@ pub async fn produce(
         sentin8::shield::EvalTarget::new("sentin8:bus:produce"),
     )
     .await?;
-    // BUS-3: one single-produce core shared with `produce_batch` -
+    // one single-produce core shared with `produce_batch` -
     // `produce` is a thin envelope over it (bus DESIGN §4.3).
     produce_single(&state, &a, &headers, produce_env(&a, req.env_id)?, req)
         .await
@@ -188,7 +188,7 @@ pub async fn produce(
     security(("sentin8:bus:produce" = [])),
     tag = "bus",
 )]
-/// `POST /v1/produce/batch` - produce N events in one call (BUS-3, bus
+/// `POST /v1/produce/batch` - produce N events in one call (bus
 /// DESIGN §4.3 / README §7). Each row runs through the SAME single-produce
 /// core (validation, rate limit, inbox persist, XADD, stamp, audit) - the
 /// batch is a transport-level optimization, not a transaction: rows are
@@ -321,7 +321,7 @@ pub(crate) fn consume_env(
 }
 
 /// The single-produce core shared by `produce` and `produce_batch`
-/// (BUS-3): verify-then-validate-then-persist-then-XADD for ONE request.
+/// verify-then-validate-then-persist-then-XADD for ONE request.
 /// `produce` calls it with the request's own env check; the batch handler
 /// passes each row in turn.
 async fn produce_single(
@@ -340,7 +340,7 @@ async fn produce_single(
     // `env_id` is the row's resolved tenant (request-declared for M2M,
     // token-carried for users).
 
-    // Per-family produce rate limit (bus README §7, BUS-4): a one-minute
+    // Per-family produce rate limit (bus README §7): a one-minute
     // token bucket keyed `(env_id, family)` in Valkey - INCR + PEXPIRE.
     // Exceeding the cap returns 429 with `Retry-After: 60` (the bucket
     // window) so producers back off deterministically. `0` disables.

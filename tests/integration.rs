@@ -59,7 +59,7 @@ fn stream_key_has_no_special_chars() {
 // the `cli_commands` declarations in the registry against the handler
 // function signatures. The actual round-trip (`bus produce` → `bus
 // consume` → `bus ack`) is validated by the e2e-ts suites (see
-// `sentin8/e2e-ts/BACKLOG.md` E2E-CLI-10).
+// `sentin8/e2e-ts/BACKLOG.md`).
 
 #[test]
 fn cli_produce_command_requires_scope() {

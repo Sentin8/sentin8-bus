@@ -1008,7 +1008,7 @@
         "tags": [
           "bus"
         ],
-        "summary": "`POST /v1/produce/batch` - produce N events in one call (BUS-3, bus\nDESIGN §4.3 / README §7). Each row runs through the SAME single-produce\ncore (validation, rate limit, inbox persist, XADD, stamp, audit) - the\nbatch is a transport-level optimization, not a transaction: rows are\nindependent and a failed row does not roll back its siblings.",
+        "summary": "`POST /v1/produce/batch` - produce N events in one call (bus\nDESIGN §4.3 / README §7). Each row runs through the SAME single-produce\ncore (validation, rate limit, inbox persist, XADD, stamp, audit) - the\nbatch is a transport-level optimization, not a transaction: rows are\nindependent and a failed row does not roll back its siblings.",
         "operationId": "produce.batch",
         "requestBody": {
           "content": {
@@ -1467,7 +1467,7 @@
               "string",
               "null"
             ],
-            "description": "The verified producer's vertical claim (VDC-2) - recorded at\nproduce from the M2M token; consumers assert it against the\nevent_type's first colon segment (`require_publisher`)."
+            "description": "The verified producer's vertical claim - recorded at\nproduce from the M2M token; consumers assert it against the\nevent_type's first colon segment (`require_publisher`)."
           },
           "schema_version": {
             "type": "string",
