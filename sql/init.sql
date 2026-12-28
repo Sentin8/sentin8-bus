@@ -255,7 +255,7 @@ CREATE OR REPLACE FUNCTION bus.relay_unrelayed_envs()
 RETURNS TABLE(env_id UUID)
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = bus, public
+SET search_path = bus, public, pg_temp
 AS $$
     SELECT DISTINCT i.env_id FROM bus.inbox i
      WHERE i.relayed = false AND i.stream_message_id IS NULL;
